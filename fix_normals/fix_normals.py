@@ -1,5 +1,8 @@
 import numpy as np
 
+# Algorythm is implemented using the center of mass
+# It works very well on convex surfaces, but can make mistakes on more complicated shapes though
+
 
 def read_off(filepath):
     with open(filepath, 'r') as f:
