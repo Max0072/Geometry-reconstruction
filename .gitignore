@@ -47,7 +47,6 @@ env/
 *.ply
 *.stl
 *.obj
-*.off
 *.pcd
 
 # Output files
