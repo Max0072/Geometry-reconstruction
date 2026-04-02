@@ -1,7 +1,7 @@
 import numpy as np
 
-# Algorythm is implemented using the center of mass
-# It works very well on convex surfaces, but can make mistakes on more complicated shapes though
+# Algorithm uses center of mass heuristic: works well on convex surfaces,
+# but may produce incorrect results on more complex shapes.
 
 
 def read_off(filepath):
@@ -36,24 +36,15 @@ def should_flip(vertices, face, center_of_mass):
     a = vertices[face[0]]
     b = vertices[face[1]]
     c = vertices[face[2]]
-    # Normal
     normal = compute_normal(a, b, c)
-
-    # Triangle center
     tri_center = (a + b + c) / 3
-
-    # Vector to the center of mass
     outward = tri_center - center_of_mass
-
-    # Normal has to be directed from the center
+    # Normal must point away from the center of mass
     return np.dot(normal, outward) < 0
 
 
 def fix_normals(vertices, faces):
-    # Calculate mass center
     center = np.mean(vertices, axis=0)
-
-    # Fix each triangle
     fixed_faces = []
     for face in faces:
         if should_flip(vertices, face, center):
@@ -66,14 +57,9 @@ def fix_normals(vertices, faces):
 
 
 def main():
-    # Read input
     input_file = "./test.off"
     vertices, faces = read_off(input_file)
-
-    # Fix faces
     fixed_faces = fix_normals(vertices, faces)
-
-    # Write output
     output_file = "./test_fixed.off"
     write_off(output_file, vertices, fixed_faces)
 

@@ -3,23 +3,18 @@ import numpy as np
 from pyhull.convex_hull import ConvexHull
 from math import sqrt, pi
 
-# Read the input points and correct the dimension of the array
 input_points = np.reshape(np.fromfile("bunny.xyz", sep=" "), (-1, 3))
-
-# Split data into separate arrays for coordinates
 X, Y, Z = np.transpose(input_points)
 
-# Compute the fourth coordinate for 3D-into-4D lifting of the points to a paraboloid
+# Lift points to 4D paraboloid for Delaunay triangulation
 W = X ** 2 + Y ** 2 + Z ** 2
 
-# Compute a convex hull
 ch = ConvexHull(np.transpose([X, Y, Z, W]).tolist())
 
-# Filter simplices corresponding to Delaunay triangulaiton
+# Filter simplices corresponding to Delaunay triangulation
 ones4D = np.ones(4)
 simplices = [s for s in ch.vertices if np.linalg.det([X[s], Y[s], Z[s], ones4D]) < 0]
 
-# A class to store the pole information
 class Pole:
     """Represents a pole with a radius and center coordinates."""
     __slots__ = ("r", "c")
@@ -51,17 +46,10 @@ class Triangle:
         self.center_s1 = center_s1
 
 
-# Calculates the center and radius of the circumscribed sphere for four points.
-# A tuple containing the center and radius of the circumscribed sphere.
-# If no valid sphere, returns ([0,0,0], -1)
 def circumscribed_sphere(X: np.ndarray, Y: np.ndarray, Z: np.ndarray, W: np.ndarray):
-############################################
-##### TODO #1: Implement this function #####
-
     A = np.zeros((3, 3))
     b = np.zeros(3)
 
-    # solve system of equations
     for i in range(3):
         A[i, 0] = 2 * (X[i + 1] - X[0])
         A[i, 1] = 2 * (Y[i + 1] - Y[0])
@@ -76,14 +64,12 @@ def circumscribed_sphere(X: np.ndarray, Y: np.ndarray, Z: np.ndarray, W: np.ndar
     # if the points lie on the same plane or almost on the same plane
     except np.linalg.LinAlgError:
         return np.array([0, 0, 0]), -1
-############################################
 
 
 # Compute poles for each vertex
 poles = {}
 triangles = {}
 for s in simplices:
-    # Compute circumscribed sphere for each vertex
     C, r = circumscribed_sphere(X[s], Y[s], Z[s], W[s])
     for v_idx in s:
         if v_idx not in poles or poles[v_idx].r < r:
@@ -96,41 +82,25 @@ for s in simplices:
         # Get sorted vertex indices for the triangle to ensure unique key
         t_idx = tuple(sorted((s[a], s[b], s[c])))
 
-        # If this triangle has already been encountered from another simplex
         if t_idx in triangles:
-            # Add the current simplex's circumcenter as the second one
             triangles[t_idx].add_second_simplex_center(C)
         else:
-            # Create a new Triangle object, storing the current simplex's circumcenter
-            # and the index of the vertex opposite this triangle in the simplex (s[d])
             triangles[t_idx] = Triangle(C, s[d])
 
 # Compute estimation for normals
-##############################################################
-##### TODO #2: Estimate normals as direction to the pole #####
-
 Nx, Ny, Nz = np.zeros(len(X)), np.zeros(len(Y)), np.zeros(len(Z))
 
-# Get vectors
 for v_i, pole in poles.items():
     normal_vec = pole.c - np.array([X[v_i], Y[v_i], Z[v_i]])
-
-    # Normalize
     norm = np.linalg.norm(normal_vec)
     if norm > 0:
         normal_vec = normal_vec / norm
         Nx[v_i] = normal_vec[0]
         Ny[v_i] = normal_vec[1]
         Nz[v_i] = normal_vec[2]
-##############################################################
 
-# Checks if a given triangle is "good" with respect to a specific vertex and its normal
-# Implements cocone intersection test
 def intersection_check(triangle: Triangle, vertex_idx: int, triangle_vertices_indices: tuple) -> bool:
-    # vertex v
     v = np.array([X[vertex_idx], Y[vertex_idx], Z[vertex_idx]])
-
-    # estimated normal at v
     vn = np.array([Nx[vertex_idx], Ny[vertex_idx], Nz[vertex_idx]])
 
     v0_center = triangle.center_s0
@@ -144,8 +114,7 @@ def intersection_check(triangle: Triangle, vertex_idx: int, triangle_vertices_in
     else:
         d0 = np.dot(vn, vec_v_to_v0 / norm_v_to_v0)
 
-    # cocone angle
-    theta = pi / 8
+    theta = pi / 8  # cocone angle
 
     # triangle belongs to only one simplex
     if triangle.center_s1 is None:
@@ -185,9 +154,6 @@ def intersection_check(triangle: Triangle, vertex_idx: int, triangle_vertices_in
 
     return True
 
-# Compute the triangles that passes the test for all vertices
-#################################################
-##### TODO #3: Compute candidate triangles ######
 candidate_triangles = {}
 
 for t_idx, triangle in triangles.items():
@@ -196,20 +162,16 @@ for t_idx, triangle in triangles.items():
         if not intersection_check(triangle, v_idx, t_idx):
             good_triangle = False
             break
-    if good_triangle :
+    if good_triangle:
         candidate_triangles[t_idx] = triangle
-#################################################
 
-# Output the data in OFF format to
 with open("test.off", "w") as out:
     out.write("OFF\n")
     out.write("{} {} 0\n".format(len(X), len(candidate_triangles)))
 
-    # Output the vertices
     for v in zip(X, Y, Z):
         out.write("{} {} {}\n".format(*v))
 
-    # Output triangles
     for t_idx, trg in candidate_triangles.items():
         idx = list(t_idx)
         p0, p1, p2 = np.transpose([X[idx], Y[idx], Z[idx]])

@@ -7,8 +7,8 @@ def get_points_from_file(path):
     points = []
     with open(path, "r", encoding="utf-8") as f:
         for line in f:
-            x_str, y_str = line.split()  # разбиваем по пробелу
-            x, y = float(x_str), float(y_str)  # преобразуем в числа
+            x_str, y_str = line.split()
+            x, y = float(x_str), float(y_str)
             points.append([x, y])
     return np.array(points)
 
